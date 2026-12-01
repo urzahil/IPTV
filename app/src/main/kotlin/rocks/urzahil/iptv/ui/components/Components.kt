@@ -146,6 +146,7 @@ fun ChannelRow(
                     LinearProgressIndicator(
                         progress = { ((nowMs - now.startMs).toFloat() / span).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        drawStopIndicator = {},
                     )
                     nowNext.next?.let {
                         Text(
