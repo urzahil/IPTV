@@ -48,7 +48,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 
 /** Rows above and below the visible range whose now/next is fetched ahead of time. */
-private const val NOW_NEXT_PREFETCH = 25
+private const val NOW_NEXT_PREFETCH = 15
 
 @OptIn(FlowPreview::class)
 @Composable
