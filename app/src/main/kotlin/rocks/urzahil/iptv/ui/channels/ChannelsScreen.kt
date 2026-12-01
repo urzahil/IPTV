@@ -47,6 +47,9 @@ import rocks.urzahil.iptv.ui.theme.Dimens
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 
+/** Rows above and below the visible range whose now/next is fetched ahead of time. */
+private const val NOW_NEXT_PREFETCH = 15
+
 @OptIn(FlowPreview::class)
 @Composable
 fun ChannelsScreen(
@@ -65,17 +68,22 @@ fun ChannelsScreen(
     val nowMs = rememberNowMs()
     val listState = rememberLazyListState()
 
-    // Report the visible rows to the now/next cache (debounced).
+    // Report the visible rows plus a prefetch margin above and below to the now/next cache (debounced),
+    // so programme info is usually ready before a row scrolls into view.
+    fun reportVisible() {
+        val visible = listState.layoutInfo.visibleItemsInfo
+        if (visible.isEmpty()) return
+        val from = (visible.first().index - NOW_NEXT_PREFETCH).coerceAtLeast(0)
+        val to = (visible.last().index + NOW_NEXT_PREFETCH).coerceAtMost(items.itemCount - 1)
+        vm.nowNext.onVisible((from..to).mapNotNull { items.peek(it) })
+    }
     LaunchedEffect(listState, items) {
         androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
             .debounce(80)
-            .collect { idx -> vm.nowNext.onVisible(idx.mapNotNull { if (it < items.itemCount) items.peek(it) else null }) }
+            .collect { reportVisible() }
     }
-    // First page arrives after the first emission: refresh visible items when the list size changes.
-    LaunchedEffect(items.itemCount) {
-        val idx = listState.layoutInfo.visibleItemsInfo.map { it.index }
-        vm.nowNext.onVisible(idx.mapNotNull { if (it < items.itemCount) items.peek(it) else null })
-    }
+    // First page arrives after the first emission: refresh when the list size changes.
+    LaunchedEffect(items.itemCount) { reportVisible() }
 
     TabScaffold(
         modifier = modifier,
